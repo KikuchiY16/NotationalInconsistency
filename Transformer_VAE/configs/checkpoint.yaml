@@ -1,0 +1,27 @@
+# 230901: $PROJECT_DIR/training/resultsは現在指定していないのでかなり未更新と思われる。
+variables:
+  $checkpoint:
+    argname: checkpoint
+    required: true
+  $step:
+    argname: step
+    required: true
+    type: int
+training:
+  data:
+    train:
+      checkpoint: $PROJECT_DIR/training/results/$checkpoint/checkpoints/$step/dataloader_train
+  optimizer_init_weight: $PROJECT_DIR/training/results/$checkpoint/checkpoints/$step/optimizer.pth
+  init_weight:
+    path: $PROJECT_DIR/training/results/$checkpoint/models/$step
+  stocks:
+    score_df: $PROJECT_DIR/training/results/$checkpoint/checkpoints/$step/val_score.csv
+  rstate: 
+    random: $PROJECT_DIR/training/results/$checkpoint/checkpoints/$step/rstate/random.pkl
+    numpy: $PROJECT_DIR/training/results/$checkpoint/checkpoints/$step/rstate/numpy.pkl
+    torch: $PROJECT_DIR/training/results/$checkpoint/checkpoints/$step/rstate/torch.pt
+    cuda: $PROJECT_DIR/training/results/$checkpoint/checkpoints/$step/rstate/cuda.pt
+  post_hooks:
+    scheduler:
+      scheduler:
+        last_epoch: $step

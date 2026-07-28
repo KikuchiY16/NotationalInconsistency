@@ -1,0 +1,21 @@
+variables:
+  $original:
+    argname: original
+  $step:
+    argname: step
+    type: int
+training:
+  data:
+    train:
+      checkpoint: $PROJECT_DIR/training/results/$original/checkpoints/$step/dataloader_train
+  rstate:
+    random: $PROJECT_DIR/training/results/$original/checkpoints/$step/rstate/random.pkl
+    numpy: $PROJECT_DIR/training/results/$original/checkpoints/$step/rstate/numpy.pkl
+    torch: $PROJECT_DIR/training/results/$original/checkpoints/$step/rstate/torch.pt
+    cuda: $PROJECT_DIR/training/results/$original/checkpoints/$step/rstate/cuda.pt
+  init_weight:
+    path: $PROJECT_DIR/training/results/$original/models/$step
+  optimizer_init_weight: $PROJECT_DIR/training/results/$original/checkpoints/$step/optimizer.pth
+  stocks:
+    score_df: $PROJECT_DIR/training/results/$original/checkpoints/$step/val_score.csv
+    

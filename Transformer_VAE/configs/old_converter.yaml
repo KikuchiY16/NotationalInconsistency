@@ -1,0 +1,13 @@
+# 以前のモデルを変換する。
+training:
+  init_weight:
+    replace:
+      modules_.1.embedding: enc_embedding.embedding
+      modules_.1: encoder
+      modules_.3.tunnel: latent2mu
+      modules_.4.tunnel: latent2var
+      modules_.6.tunnel: latent2dec
+      modules_.7.embedding: dec_embedding.embedding
+      modules_.7.dec2proba: dec2proba
+      modules_.7: decoder
+    strict: false

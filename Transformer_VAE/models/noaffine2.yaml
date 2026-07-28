@@ -1,0 +1,8 @@
+model:
+  modules:
+    latent2dec:
+      layers:
+      - type: linear
+        size: $dmodel
+        init:
+          bias: zero

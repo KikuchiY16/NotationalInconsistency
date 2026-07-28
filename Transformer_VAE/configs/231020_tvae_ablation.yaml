@@ -1,0 +1,155 @@
+variables:
+  $voc_size: 45
+  $beta:
+    default: 0.01
+  $max_step:
+    default: 250000
+  $max_len: 122
+training:
+  result_dir:
+    dirname: $PROJECT_DIR/training/results/231020_tvae_ablations/$studyname
+  data:
+    train:
+      type: bucket
+      datasets:
+        datasets:
+          input:
+            type: string
+            padding_value: 0
+            path_list: $DATA_DIR/data_process/231020_forpaper/tokens/moses_train_random.pkl
+          target:
+            type: string
+            padding_value: 0
+            path_list: $DATA_DIR/data_process/231020_forpaper/tokens/moses_train_canonical.pkl
+      seed: $seed
+      bucket_dset: input
+      batch_size: 128
+      bins: []
+      bin_linspace: null
+      add_lower_margin: true
+      add_upper_margin: true
+    vals:
+      base:
+        type: bucket
+        datasets:
+          datasets:
+            input:
+              type: string
+              padding_value: 0
+              path_list: $DATA_DIR/data_process/231020_forpaper/tokens/moses_test_random.pkl
+            target:
+              type: string
+              padding_value: 0
+              path_list: $DATA_DIR/data_process/231020_forpaper/tokens/moses_test_canonical.pkl
+        seed: $seed
+        bucket_dset: input
+        batch_size: 128
+        bins: []
+        bin_linspace: null
+        add_lower_margin: true
+        add_upper_margin: true
+  regularize_loss:
+    normalize: false
+
+  train_loop:
+  - module: teacherforcer
+    input: target
+    output: [dec_input, dec_target, dec_target_len]
+    return_len: true
+  - module: masker
+    input: input
+    output: input_padding_mask
+  - module: enc_embedding
+    input: input
+    output: input_emb
+  - module: encoder
+    input:  [input_emb, input_padding_mask]
+    output: memory
+  - type: function
+    function:
+      type: transpose
+      dim0: 0
+      dim1: 1
+    input: input_padding_mask
+    output: input_padding_mask2
+  - module: pooler
+    input: [memory, input_padding_mask2]
+    output: latent_base
+  - module: latent2mu
+    input: latent_base
+    output: mu
+  - module: latent2var
+    input: latent_base
+    output: var
+  - module: vae
+    input:
+      mu: mu
+      var: var
+    output: latent
+  - module: dec_embedding
+    input: dec_input
+  - module: decoder
+    input:
+      latent: latent
+      tgt: dec_input
+    output: dec_output
+    mode: forced
+  - module: dec2proba
+    input: dec_output
+  - module: sequencece
+    input: [dec_output, dec_target]
+    output: sequencece
+  - module: -d_kl
+    input: [mu, var]
+    output: -d_kl
+  - module: -d_kl_factor
+    input: -d_kl
+  loss_names: [sequencece, -d_kl]
+  val_loop_add_train: true
+  val_loop: 
+  - module: dec_supporter
+    mode: force
+    input: dec_output
+    output: forced
+# greedydecode
+  - module: decoder
+    mode: prepare_cell_forward
+    input: 
+      latent: latent
+    output: state
+  - module: dec_supporter
+    mode: init
+    input: 
+      batch_size: batch_size
+    output: [cur_input, greedy]
+  - type: iterate
+    length: dec_target_len
+    processes:
+    - module: dec_embedding
+      input: 
+        input: cur_input
+        position: iterate_i
+      output: cur_input
+    - module: decoder
+      mode: cell_forward
+      input: 
+        tgt: cur_input
+        latent: latent
+        state: state
+        position: iterate_i
+      output: [cur_output, state]
+    - module: dec2proba
+      input: cur_output
+    - module: dec_supporter
+      mode: add
+      input: 
+        cur_proba: cur_output
+        outs: greedy
+      output: [cur_input, greedy]
+  - module: dec_supporter
+    input: greedy
+    output: greedy
+    mode: aggregate
+model:
+  modules:
+    latent2dec: $delete

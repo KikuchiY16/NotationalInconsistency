@@ -1,0 +1,66 @@
+variables:
+  $studyname:
+    required: false
+    default: test
+  $enc_num_layers: 2
+  $dec_num_layers: 2
+  $max_step: 
+    default: 25
+  $emodel: 64
+  $dmodel: 64
+  $pooled_size: 192
+  $lsize: 64
+  $detect_anomaly: true
+  
+training:
+  result_dir:
+    duplicate: overwrite
+  verbose:
+    loglevel:
+      stream: debug
+      file: debug
+  data:
+    train:
+      datasets:
+      - datasets:
+          input:
+            type: string
+            padding_value: 0
+            path_list: $DATA_DIR/data_process/231003_pubchem_loose/tokens/val_random.pkl
+          target:
+            type: string
+            padding_value: 0
+            path_list: $DATA_DIR/data_process/231003_pubchem_loose/tokens/val_canonical.pkl
+    vals:
+      base:
+        datasets:
+        - datasets:
+            input:
+              type: string
+              padding_value: 0
+              path_list: $DATA_DIR/data_process/231003_pubchem_loose/tokens/val_random.pkl
+            target:
+              type: string
+              padding_value: 0
+              path_list: $DATA_DIR/data_process/231003_pubchem_loose/tokens/val_canonical.pkl
+  pre_hooks:
+    save:
+      alarm:
+        list: [20]
+    validation:
+      alarm:
+        step: 20
+        start: 0
+    checkpoint:
+      alarm:
+        type: list
+        list: [21]
+      end: false
+#   post_hooks:
+#     accumulate:
+#       type: accumulate
+#       names: [step, sequencece, -d_kl]
+#       cols: [Step, sequencece, -d_kl]
+#       save_alarm:
+#         type: silent
+#         end: true

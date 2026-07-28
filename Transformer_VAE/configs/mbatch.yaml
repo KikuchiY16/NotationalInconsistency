@@ -1,0 +1,15 @@
+training:
+  data:
+    train:
+      batch_size: [250, 250, 250, 250, 208, 178, 156, 138, 125, 104, 89, 78, 69, 62, 50, 41]
+      bins: [20, 30, 40, 50, 60, 70, 80, 90, 100, 120, 140, 160, 180, 200, 250]
+      bin_linspace: null
+      add_lower_margin: true
+      add_upper_margin: true
+    vals:
+      base:
+        batch_size: [250, 250, 250, 250, 208, 178, 156, 138, 125, 104, 89, 78, 69, 62, 50, 41]
+        bin_linspace: null
+        bins: [20, 30, 40, 50, 60, 70, 80, 90, 100, 120, 140, 160, 180, 200, 250]
+  regularize_loss:
+    normalize: true        

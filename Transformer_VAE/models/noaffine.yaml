@@ -1,0 +1,4 @@
+model:
+  modules:
+    latent2dec:
+      layers: []

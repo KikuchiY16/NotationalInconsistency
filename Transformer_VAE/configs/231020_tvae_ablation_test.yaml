@@ -1,0 +1,17 @@
+
+training:
+  result_dir:
+    dirname: $PROJECT_DIR/training/results/231020_tvae_ablations/$studyname
+  data:
+    train:
+      type: bucket
+      datasets:
+        datasets:
+          input:
+            path_list: $DATA_DIR/data_process/231020_forpaper/tokens/moses_test_random.pkl
+          target:
+            path_list: $DATA_DIR/data_process/231020_forpaper/tokens/moses_test_canonical.pkl
+  pre_hooks:
+    time_abort:
+      type: time_abort
+      threshold: 30

@@ -1,0 +1,199 @@
+# NMT_Transformer/zinc時代のモデル
+# [] weightを代入して翻訳
+variables:
+  $dmodel:
+    argname: dmodel
+    type: int
+    default: 512
+  $nhead:
+    argname: nhead
+    type: int
+    default: 8
+  $dff:
+    argname: dff
+    type: int
+    default: 2048
+  
+  result_dir:
+    duplicate: overwrite
+  $voc_size: 47
+  $max_len: 200
+  $start_token: 1
+  $pad_token: 0
+
+  # 以下のパラメータは固定されていた。
+  $num_layers: 6
+  $dropout: 0.1
+  $layer_norm_eps: 1.0e-5
+model:
+  modules:
+    teacherforcer:
+      type: TeacherForcer
+      length_dim: 1
+    masker:
+      type: MaskMaker
+      mask_token: $pad_token
+      dtype: bool
+      direction: equal
+    embedding:
+      type: PositionalEmbedding
+      embedding:
+        num_embeddings: $voc_size
+        embedding_dim: $dmodel
+      dropout: 0.0
+      max_len: $max_len
+      factorize: true
+    encoder:
+      type: TransformerEncoder
+      layer:
+        d_model: $dmodel
+        nhead: $nhead
+        activation: relu
+        dim_feedforward: $dff
+        dropout: 0.1
+        norm_first: false
+      n_layer: $num_layers
+      norm: 
+        eps: $layer_norm_eps
+      init: 
+        self_attn.in_proj_weight: glorot_uniform
+        self_attn.out_proj.weight: glorot_uniform
+        linear1.weight: glorot_uniform
+        linear2.weight: glorot_uniform
+    decoder:
+      type: TransformerDecoder
+      layer:
+        d_model: $dmodel
+        nhead: $nhead
+        activation: relu
+        dim_feedforward: $dff
+        dropout: 0.1
+        norm_first: false
+      n_layer: $num_layers
+      norm: 
+        eps: $layer_norm_eps
+      max_len: $max_len
+      init: 
+        self_attn.in_proj_weight: glorot_uniform
+        self_attn.out_proj.weight: glorot_uniform
+        multihead_attn.in_proj_weight: glorot_uniform
+        multihead_attn.out_proj.weight: glorot_uniform
+        linear1.weight: glorot_uniform
+        linear2.weight: glorot_uniform
+
+    generator:
+      type: Tunnel
+      input_size: [batch_size, length, $dmodel]
+      layers:
+      - type: linear
+        size: $voc_size
+    dec_supporter:
+      type: GreedyDecoder
+      start_token: $start_token
+    sequencece:
+      type: CrossEntropyLoss
+      reduction: mean
+      ignore_index: $pad_token
+      label_smoothing: 0.1
+training:
+  train_loop:
+  - module: teacherforcer
+    input: target
+    output: [dec_input, dec_target]
+  - module: masker
+    input: input
+    output: input_padding_mask
+  - module: embedding
+    input: input
+  - module: encoder
+    input: [input, input_padding_mask]
+    output: memory
+  - module: embedding
+    input: dec_input
+  - module: decoder
+    mode: forced
+    input:
+      tgt: dec_input
+      memory: memory
+      memory_key_padding_mask: input_padding_mask
+    output: pred
+  - module: generator
+    input: pred
+  - module: sequencece
+    input:
+      input: pred
+      target: dec_target
+    output: loss
+  loss_names: [loss]
+  val_loop:
+  - module: teacherforcer
+    input: target
+    output: [dec_input, dec_target, dec_target_len]
+    return_len: true
+  - module: masker
+    input: input
+    output: input_padding_mask
+  - module: embedding
+    input: input
+  - module: encoder
+    input: [input, input_padding_mask]
+    output: memory
+  - module: embedding
+    input: dec_input
+  - module: decoder
+    mode: forced
+    input:
+      tgt: dec_input
+      memory: memory
+      memory_key_padding_mask: input_padding_mask
+    output: forced
+  - module: generator
+    input: forced
+  - module: dec_supporter
+    mode: force
+    input: 
+      proba: forced
+    output: forced
+  # greedy decode
+  - module: dec_supporter
+    mode: init
+    input:
+      batch_size: batch_size
+    output: [cur_input, greedy]
+  - module: decoder
+    mode: prepare_cell_forward
+    input:
+      memory: memory
+      memory_key_padding_mask: input_padding_mask
+    output: [mem_attn_mask, ks, vs, mem_ks, mem_vs]
+  - type: iterate
+    length: dec_target_len
+    processes:
+    - module: embedding
+      input: 
+        input: cur_input
+        position: iterate_i
+      output: cur_input
+    - module: decoder
+      mode: cell_forward
+      input:
+        tgt: cur_input
+        mem_attn_mask: mem_attn_mask
+        ks: ks
+        vs: vs
+        mem_ks: mem_ks
+        mem_vs: mem_vs
+      output: cur_output
+    - module: generator
+      input: cur_output
+    - module: dec_supporter
+      mode: add
+      input:
+        cur_proba: cur_output
+        outs: greedy
+      output: [cur_input, greedy]
+  - module: dec_supporter
+    mode: aggregate
+    input: 
+      outs: greedy
+    output: greedy

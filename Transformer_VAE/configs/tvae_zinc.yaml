@@ -1,0 +1,17 @@
+training:
+  data:
+    train:
+      datasets:
+        datasets:
+          input:
+            path_list: $DATA_DIR/data_process/230926_impartial_sampling/direct/train_random.pkl
+          target:
+            path_list: $DATA_DIR/data_process/230926_impartial_sampling/direct/train_canonical.pkl
+    vals:
+      base:
+        datasets:
+          datasets:
+            input:
+              path_list: $DATA_DIR/data_process/230926_impartial_sampling/direct/val_random.pkl
+            target:
+              path_list: $DATA_DIR/data_process/230926_impartial_sampling/direct/val_canonical.pkl

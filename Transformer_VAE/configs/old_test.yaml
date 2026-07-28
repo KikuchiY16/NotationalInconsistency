@@ -1,0 +1,51 @@
+variables:
+  $opt_freq: 2
+  $studyname:
+    required: false
+    default: old_test
+training:
+  result_dir:
+    duplicate: overwrite
+  data: 
+    train:
+      datasets:
+        datasets:
+          input:
+            path_list: $DATA_DIR/olds/normal_buckets/val/input.pkl
+          target:
+            path_list: $DATA_DIR/olds/normal_buckets/val/target.pkl
+      checkpoint: null
+    vals:
+      base:
+        datasets:
+          datasets:
+            input:
+              path_list: $DATA_DIR/olds/normal_buckets/val/input.pkl
+            target:
+              path_list: $DATA_DIR/olds/normal_buckets/val/target.pkl
+    save:
+      type: save_alarm
+      alarm:
+        target: step
+        type: count
+        step: 10
+        start: 0
+        list: $delete
+      end: true
+    checkpoint:
+      alarm:
+        step: 15
+        start: 15
+    validation:
+      alarm:
+        step: 10
+    step_abort:
+      threshold:
+        default: 20
+  post_hooks:
+    scheduler:
+      scheduler:
+        type: noam
+        d_model: $dmodel
+        warmup: 4000
+  accumulators: []

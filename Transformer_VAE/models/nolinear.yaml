@@ -1,0 +1,7 @@
+model:
+  modules:
+    latent2dec:
+      layers:
+      - type: affine
+        weight: $lafweight
+        bias: 0.0

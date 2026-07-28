@@ -1,0 +1,50 @@
+variables:
+  $beta:
+    default: 0.01
+  $max_step:
+    default: 250000
+training:
+  result_dir:
+    dirname: $PROJECT_DIR/training/results/tvae_ablations/$studyname
+  data:
+    train:
+      type: bucket
+      datasets:
+        datasets:
+          input:
+            type: string
+            padding_value: 0
+            path_list: $DATA_DIR/ver10_moses/train_input.pkl
+          target:
+            type: string
+            padding_value: 0
+            path_list: $DATA_DIR/ver10_moses/train_target.pkl
+      seed: $seed
+      bucket_dset: input
+      batch_size: 128
+      bins: []
+      bin_linspace: null
+      add_lower_margin: true
+      add_upper_margin: true
+    vals:
+      base:
+        type: bucket
+        datasets:
+          datasets:
+            input:
+              type: string
+              padding_value: 0
+              path_list: $DATA_DIR/ver10_moses/test_10k_input.pkl
+            target:
+              type: string
+              padding_value: 0
+              path_list: $DATA_DIR/ver10_moses/test_10k_target.pkl
+        seed: $seed
+        bucket_dset: input
+        batch_size: 128
+        bins: []
+        bin_linspace: null
+        add_lower_margin: true
+        add_upper_margin: true
+  regularize_loss:
+    normalize: false

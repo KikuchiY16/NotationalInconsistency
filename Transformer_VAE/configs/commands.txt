@@ -1,0 +1,3 @@
+# 
+python /workspace/models/train.py --config configs/models/languagemodel.yaml configs/test.yaml \
+    --studyname languagemodel 

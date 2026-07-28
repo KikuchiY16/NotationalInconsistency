@@ -1,0 +1,14 @@
+
+train_loop:
+- module: masker
+  input: input
+  output: input_padding_mask
+- module: enc_embedding
+  input: input
+  output: input_emb
+- module: encoder
+  input:
+  - input_emb
+  - input_padding_mask
+  output: [memory, weights]
+  need_weights: true

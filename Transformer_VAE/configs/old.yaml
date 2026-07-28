@@ -1,0 +1,87 @@
+variables:
+  $opt_freq: 2
+  $scheduler_start: 1 # opt_freq-1
+training:
+  result_dir:
+    duplicate: overwrite
+  data: 
+    train:
+      type: bucket
+      datasets:
+        datasets:
+          input:
+            type: string
+            padding_value: 0
+            path_list: $DATA_DIR/olds/normal_buckets/train/input.pkl
+          target:
+            type: string
+            padding_value: 0
+            path_list: $DATA_DIR/olds/normal_buckets/train/target.pkl
+      bin_linspace: $delete
+      batch_size: $delete
+      seed: $seed
+      bucket_dset: input
+      num_tokens: 12500
+      bins: [20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 121]
+      add_lower_margin: true
+      add_upper_margin: true
+      checkpoint: $DATA_DIR/olds/normal_buckets/checkpoint
+    vals:
+      base:
+        type: bucket
+        datasets:
+          datasets:
+            input:
+              type: string
+              padding_value: 0
+              path_list: $DATA_DIR/olds/normal_buckets/val/input.pkl
+            target:
+              type: string
+              padding_value: 0
+              path_list: $DATA_DIR/olds/normal_buckets/val/target.pkl
+        seed: $seed
+        num_tokens: 12500
+        bin_linspace: $delete
+        batch_size: $delete
+        bins: [20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 121]
+        add_lower_margin: true
+        add_upper_margin: true
+  optimizer:
+    type: $optimizer
+    lr: 1.0
+    betas: [0.9, 0.98]
+    eps: 1.0e-9
+  schedule:
+    opt_freq: 2
+  pre_hooks:
+    notice:
+      type: notice_alarm
+      alarm: {}
+      end: true
+    save:
+      type: save_alarm
+      alarm:
+        target: step
+        type: count
+        step: 2000
+        start: 0
+        list: $delete
+      end: true
+    checkpoint:
+      alarm:
+        step: 20000
+        start: 20000
+    validation:
+      alarm:
+        step: 2000
+    step_abort:
+      threshold:
+        default: 80000
+  post_hooks:
+    scheduler:
+      scheduler:
+        type: noam
+        d_model: $dmodel
+        warmup: 4000
+
+  accumulators: []

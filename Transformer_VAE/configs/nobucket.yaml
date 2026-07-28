@@ -1,0 +1,15 @@
+training:
+  data:
+    train:
+      batch_size: 128
+      bin_linspace: [20, 110, 2] # for compatibility
+      add_lower_margin: false # for compatibility
+      add_upper_margin: false
+    vals:
+      base:   
+        batch_size: 128
+        bin_linspace: [20, 110, 2]
+        
+  
+  regularize_loss:
+    normalize: false

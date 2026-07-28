@@ -1,0 +1,42 @@
+variables:
+  $lr: $delete
+  $lr_init:
+    argname: lr_init
+    default: 1.0e-10
+  $gamma:
+    argname: gamma
+    default: 10
+  $max_step:
+    argname: max_step
+    default: 10
+training:
+  data:
+    vals: $delete
+  result_dir:
+    duplicate: overwrite
+  optimizer:
+    args:
+      lr: $lr_init
+  scheduler:
+    type: exponential
+    gamma: $gamma
+    warmup: $delete
+  schedule:
+    validation:
+      step: false
+      epoch: false
+      end: true
+    notice:
+      step: false
+      epoch: false
+      end: false
+    save_model:
+      step: false
+      epoch: false
+      end: false
+    checkpoint:
+      step: false
+      epoch: false
+      end: false
+  abortion:
+    step: $max_step

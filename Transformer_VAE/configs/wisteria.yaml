@@ -1,0 +1,14 @@
+variables:
+  $PROJECT_DIR: /work/02/ga97/a97003/LatentTransformer
+  $DATA_DIR: /work/02/ga97/a97003/LatentTransformer/data
+training:
+  result_dir:
+    duplicate: overwrite
+  verbose:
+    show_tqdm: false
+    loglevel:
+      stream: warning
+  pre_hooks:
+    time_abort:
+      type: time_abort
+      threshold: 47:55:00

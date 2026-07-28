@@ -1,0 +1,110 @@
+variables:
+  $dmodel:
+    argname: dmodel
+    type: int
+    default: 512
+  $dropout:
+    argname: dropout
+    type: float
+    default: 0.0
+  $pe_dropout:
+    argname: pe_dropout
+    type: float
+    default: 0.0
+  $dec_num_layers:
+    argname: dec_num_layers
+    type: int
+    default: 8
+  $max_len: 
+    argname: max_len
+    type: int
+    default: 360
+  $pad_token: 0
+  $start_token: 1
+  $end_token: 2
+training:
+  train_loop:
+  - module: teacherforcer
+    input: target
+    output: [dec_input, dec_target, dec_target_len]
+    return_len: true
+  - module: dec_embedding
+    input: dec_input
+  - module: decoder
+    input: 
+      tgt: dec_input
+    output: dec_output
+    mode: forced
+  - module: dec2proba
+    input: dec_output
+  - module: sequencece
+    input: [dec_output, dec_target]
+    output: sequencece
+  loss_names: [sequencece]
+  val_loop_add_train: true
+  val_loop: []
+  metrics:
+    Perfect accuracy: $delete
+    Partial accuracy (greedy decode): $delete
+    Partial accuracy (teacher forcing): $delete
+    sequencece:
+      type: value
+  accumulators: []
+model:
+  modules:
+    teacherforcer:
+      type: TeacherForcer
+      length_dim: 1
+    dec_embedding:
+      type: PositionalEmbedding
+      embedding:
+        num_embeddings: $voc_size
+        embedding_dim: $dmodel
+        padding_idx: $pad_token
+      dropout: $pe_dropout
+      max_len: $max_len
+    decoder:
+      type: TransformerLMDecoder
+      max_len: $max_len
+      layer:
+        d_model: $dmodel
+        nhead: 8
+        d_ff_factor: 4
+        dropout: $dropout
+        layer_norm_eps: 1.0e-09
+        activation: newgelu
+      num_layers: $dec_num_layers
+      init:
+        self_attn.in_proj_weight: glorot_uniform
+        self_attn.in_proj_bias: zero
+        self_attn.out_proj.weight: glorot_uniform
+        self_attn.out_proj.bias: zero
+        linear1.weight:
+          type: normal
+          mean: 0.0
+          std: 0.02
+        linear1.bias: zero
+        linear2.weight:
+          type: normal
+          mean: 0.0
+          std: 0.02
+        linear2.bias: zero
+    dec2proba:
+      type: Tunnel
+      input_size: [batch_size, length, $dmodel]
+      layers:
+      - type: layernorm
+        args:
+          elementwise_affine: False
+      - type: linear
+        size: $voc_size
+        init:
+          bias: zero
+    dec_supporter:
+      type: GreedyDecoder
+      start_token: $start_token
+      end_token: $end_token
+    sequencece:
+      type: CrossEntropyLoss
+      reduction: sum
+      ignore_index: $pad_token
